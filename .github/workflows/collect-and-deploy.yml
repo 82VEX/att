@@ -1,0 +1,72 @@
+name: Collect and deploy
+
+on:
+  schedule:
+    # Every 6 hours. GitHub runs this on its own servers, so sources that are
+    # firewalled on the author's network are reachable here.
+    - cron: '0 */6 * * *'
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # to commit the refreshed data/items.json
+  pages: write
+  id-token: write
+
+concurrency:
+  group: att-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Collect
+        env:
+          # GITHUB_TOKEN is provided automatically - it lifts the API rate limit
+          # from 60/hr to 1000/hr without any setup on your side.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The rest are optional. Add them under
+          # Settings -> Secrets and variables -> Actions -> New repository secret.
+          CIVITAI_API_KEY: ${{ secrets.CIVITAI_API_KEY }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+          # Set ATT_PASSPHRASE to lock the site behind a password.
+          ATT_PASSPHRASE: ${{ secrets.ATT_PASSPHRASE }}
+        run: npm run collect
+
+      - name: Commit refreshed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/
+          git diff --staged --quiet || git commit -m "data: refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
+
+      - run: npm run build
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

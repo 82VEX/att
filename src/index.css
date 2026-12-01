@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 defaults dark: to the OS setting. We drive it from a class on <html>
+   instead, so the header toggle can override the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-accent: #22d3ee;
+  --color-accent-soft: #0e7490;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-neutral-50 text-neutral-900 antialiased;
+  font-family:
+    'Inter',
+    -apple-system,
+    'Segoe UI',
+    'Malgun Gothic',
+    'Apple SD Gothic Neo',
+    sans-serif;
+}
+
+.dark body {
+  @apply bg-neutral-950 text-neutral-100;
+}
+
+/* Thin scrollbars so the sidebar and grid don't get chunky bars on Windows. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(161 161 170 / 0.4) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(161 161 170 / 0.35);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(161 161 170 / 0.6);
+  background-clip: content-box;
+}

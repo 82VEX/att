@@ -1,0 +1,149 @@
+{
+  "retentionDays": 180,
+  "dropThumblessResearch": true,
+
+  "huggingface": {
+    "enabled": true,
+    "perPipeline": 30,
+    "pipelines": [
+      "text-to-image",
+      "image-to-image",
+      "text-to-video",
+      "image-to-video",
+      "image-segmentation",
+      "mask-generation",
+      "depth-estimation",
+      "image-to-3d",
+      "text-to-3d",
+      "text-to-speech",
+      "text-to-audio",
+      "automatic-speech-recognition",
+      "keypoint-detection"
+    ],
+    "extraSearches": ["lora", "controlnet", "upscale", "matting", "lipsync", "rembg"]
+  },
+
+  "github": {
+    "enabled": true,
+    "days": 30,
+    "perQuery": 20,
+    "topics": [
+      "comfyui",
+      "comfyui-nodes",
+      "stable-diffusion",
+      "text-to-video",
+      "image-to-video",
+      "diffusion-models",
+      "lora",
+      "image-segmentation",
+      "video-matting",
+      "background-removal",
+      "super-resolution",
+      "lip-sync",
+      "text-to-speech",
+      "gaussian-splatting",
+      "pose-estimation",
+      "object-tracking",
+      "controlnet"
+    ],
+    "watchRepos": [
+      "comfyanonymous/ComfyUI",
+      "Comfy-Org/ComfyUI_frontend",
+      "huggingface/diffusers",
+      "kijai/ComfyUI-WanVideoWrapper",
+      "kijai/ComfyUI-KJNodes",
+      "ltdrdata/ComfyUI-Manager",
+      "city96/ComfyUI-GGUF",
+      "Wan-Video/Wan2.2",
+      "Tencent-Hunyuan/HunyuanVideo",
+      "Lightricks/LTX-Video",
+      "facebookresearch/sam2",
+      "danielgatis/rembg",
+      "ZhengPeng7/BiRefNet",
+      "xinntao/Real-ESRGAN",
+      "ostris/ai-toolkit",
+      "bmaltais/kohya_ss",
+      "lllyasviel/stable-diffusion-webui-forge",
+      "Stability-AI/stablediffusion",
+      "black-forest-labs/flux",
+      "SWivid/F5-TTS"
+    ]
+  },
+
+  "civitai": {
+    "enabled": true,
+    "limit": 100,
+    "pages": 2,
+    "types": ["LORA", "Checkpoint", "Controlnet", "LoCon", "Workflows"],
+    "nsfw": true
+  },
+
+  "reddit": {
+    "enabled": true,
+    "limit": 40,
+    "subs": [
+      "StableDiffusion",
+      "comfyui",
+      "aivideo",
+      "animatediff",
+      "FluxAI",
+      "StableDiffusionInfo",
+      "LocalLLaMA"
+    ]
+  },
+
+  "comfy": {
+    "enabled": true,
+    "pages": 3,
+    "limit": 60
+  },
+
+  "replicate": {
+    "enabled": true,
+    "limit": 60,
+    "collections": [
+      "text-to-video",
+      "text-to-image",
+      "image-editing",
+      "audio-generation",
+      "super-resolution",
+      "text-to-3d"
+    ]
+  },
+
+  "fal": {
+    "enabled": true,
+    "limit": 60
+  },
+
+  "arxiv": {
+    "enabled": false,
+    "comment": "Papers are off by default. Flip enabled to true if you ever want research in the grid.",
+    "perQuery": 20,
+    "queries": [
+      "cat:cs.CV AND abs:\"video generation\"",
+      "cat:cs.CV AND abs:matting",
+      "cat:cs.CV AND abs:\"3d generation\""
+    ]
+  },
+
+  "youtube": {
+    "enabled": true,
+    "comment": "Paste YouTube channel IDs (UC...). You can find one in the channel page's HTML source, or ask ATT to resolve a handle for you.",
+    "channels": [
+      { "id": "UCWBPaBtAjsl3LAgaDbyOxYQ", "name": "Olivio Sarikas" },
+      { "id": "UCNlbgWFDqgc2WiE-KGgcWlg", "name": "Nerdy Rodent" },
+      { "id": "UCrI8x7WBvL3q1eZNmLVhkbQ", "name": "Mickmumpitz" }
+    ]
+  },
+
+  "rss": {
+    "enabled": true,
+    "maxItemsPerFeed": 40,
+    "comment": "Facebook exposes no usable public API for group/page content. Drop a Facebook-to-RSS bridge URL here (tag it source: facebook) and it lands in the grid like anything else. Any other RSS/Atom feed works too.",
+    "feeds": [
+      { "url": "https://huggingface.co/blog/feed.xml", "source": "rss", "name": "Hugging Face Blog" },
+      { "url": "https://blog.comfy.org/rss/", "source": "comfy", "name": "ComfyUI Blog" }
+    ]
+  }
+}

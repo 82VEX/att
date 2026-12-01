@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+*.local
+*.tsbuildinfo
+
+# Secrets. Never commit these.
+.env
+.env.*
+!.env.example
+
+# Generated at build time from data/ - no reason to track it.
+public/data/
+
+# data/items.json IS tracked on purpose: it is the archive that carries items
+# between collector runs, and GitHub Actions commits the refreshed copy.
