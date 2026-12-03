@@ -448,8 +448,8 @@ function Mark() {
     <svg viewBox="0 0 28 28" className="h-7 w-7">
       <circle cx="14" cy="14" r="12.5" className="fill-none stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1" />
       <circle cx="14" cy="14" r="7" className="fill-none stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1" />
-      <path d="M14 14 L14 1.5 A12.5 12.5 0 0 1 25.4 9 Z" className="fill-cyan-500/70" />
-      <circle cx="14" cy="14" r="2.2" className="fill-cyan-400" />
+      <path d="M14 14 L14 1.5 A12.5 12.5 0 0 1 25.4 9 Z" className="fill-amber-500/70" />
+      <circle cx="14" cy="14" r="2.2" className="fill-amber-400" />
     </svg>
   )
 }
