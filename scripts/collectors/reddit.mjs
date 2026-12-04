@@ -1,4 +1,5 @@
-import { getJson, postForm, clampText, decodeEntities, log, sleep } from '../lib/util.mjs'
+import { getJson, getText, postForm, clampText, decodeEntities, log, sleep } from '../lib/util.mjs'
+import { parseFeed, xmlTag } from '../lib/feed.mjs'
 import { classify } from '../../shared/taxonomy.js'
 
 export const key = 'reddit'
@@ -39,11 +40,91 @@ function pickMedia(p) {
   return { thumb: thumb || null, video: video ? decodeEntities(video) : null }
 }
 
+// Reddit serves the same Atom feed from several hostnames, and it rate-limits them
+// independently. When one starts answering 403 from a datacenter IP the next one
+// often still works, so we fall through the list. util.mjs remembers a host that
+// failed, which makes every later attempt on it instant.
+const RSS_HOSTS = ['www.reddit.com', 'old.reddit.com']
+
+async function fetchSubFeed(sub, limit) {
+  let lastErr
+  for (const host of RSS_HOSTS) {
+    try {
+      return await getText(`https://${host}/r/${sub}/new/.rss?limit=${limit}`, {
+        headers: { accept: 'application/atom+xml, application/xml, text/xml' },
+      })
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  throw lastErr
+}
+
+// Public per-subreddit Atom feed. No app registration, no key - useful when Reddit
+// refuses to issue app credentials ("Max clients have been reached"). IDs are derived
+// from the `t3_xxxx` entry id so they match the official API's ids exactly and the
+// two paths can never produce duplicate cards.
+async function collectViaRss(cfg) {
+  const items = []
+  for (const sub of cfg.subs || []) {
+    try {
+      const xml = await fetchSubFeed(sub, cfg.limit || 40)
+      const entries = parseFeed(xml)
+      for (const e of entries) {
+        const raw = xmlTag(e.raw, 'id')
+        const id = raw.replace(/^t3_/, '').trim()
+        if (!id || !e.link) continue
+        const thumb = e.thumb || firstImage(e.raw)
+        items.push({
+          id: `reddit:${id}`,
+          title: e.title,
+          subtitle: `r/${sub}`,
+          url: e.link,
+          source: key,
+          kind: 'post',
+          thumb,
+          thumbKind: 'image',
+          video: null,
+          publishedAt: e.published,
+          categories: classify(`${e.title} ${e.description}`),
+          tags: [],
+          author: e.author ? e.author.replace(/^\/?u\//, 'u/') : null,
+          description: clampText(e.description, 240),
+          // The feed carries no score or comment count.
+          stats: {},
+          baseModel: null,
+          // Reddit marks NSFW posts in the title prefix on the feed, not as a field.
+          nsfw: /\bnsfw\b/i.test(e.title) || /over18/i.test(e.raw),
+        })
+      }
+      log(key, `r/${sub} (RSS): ${entries.length}`)
+    } catch (e) {
+      log(key, `r/${sub} (RSS) failed: ${e.message}`)
+    }
+    await sleep(1200)
+  }
+  return items
+}
+
+function firstImage(xml) {
+  const m = String(xml).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)
+  if (!m) return null
+  const url = decodeEntities(m[1])
+  // Reddit's feed HTML links the comment-icon sprite too; skip non-content images.
+  return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url) && !/award|icon|sprite/i.test(url) ? url : null
+}
+
 export async function collect(cfg, env) {
   const token = await getToken(env)
+  if (!token) {
+    log(key, 'no REDDIT_CLIENT_ID/SECRET - falling back to the public RSS feeds')
+    const viaRss = await collectViaRss(cfg)
+    if (viaRss.length) return viaRss
+    log(key, 'RSS returned nothing either - trying the public JSON endpoint')
+  }
+
   const base = token ? 'https://oauth.reddit.com' : 'https://www.reddit.com'
   const headers = token ? { authorization: `Bearer ${token}` } : {}
-  if (!token) log(key, 'no REDDIT_CLIENT_ID/SECRET set - trying the public endpoint')
 
   const items = []
   for (const sub of cfg.subs || []) {

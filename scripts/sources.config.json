@@ -129,11 +129,11 @@
 
   "youtube": {
     "enabled": true,
-    "comment": "Paste YouTube channel IDs (UC...). You can find one in the channel page's HTML source, or ask ATT to resolve a handle for you.",
+    "comment": "Add channels by their @handle - the part you see in the address bar, e.g. youtube.com/@mickmumpitz -> \"@mickmumpitz\". A UC... channel id works too. No API key needed.",
     "channels": [
-      { "id": "UCWBPaBtAjsl3LAgaDbyOxYQ", "name": "Olivio Sarikas" },
-      { "id": "UCNlbgWFDqgc2WiE-KGgcWlg", "name": "Nerdy Rodent" },
-      { "id": "UCrI8x7WBvL3q1eZNmLVhkbQ", "name": "Mickmumpitz" }
+      { "handle": "@OlivioSarikas", "name": "Olivio Sarikas" },
+      { "handle": "@NerdyRodent", "name": "Nerdy Rodent" },
+      { "handle": "@mickmumpitz", "name": "Mickmumpitz" }
     ]
   },
 
