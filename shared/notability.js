@@ -55,6 +55,14 @@ const REPACK_RE = new RegExp(`\\b(${REPACK_WORDS})\\b`, 'i')
 // 같은 패턴의 전역판. test() 와 replace() 가 lastIndex 를 공유하면 안 되므로 따로 둔다.
 const REPACK_RE_ALL = new RegExp(`\\b(${REPACK_WORDS})\\b`, 'gi')
 
+/**
+ * "oobabooga-webui", "automatic1111-local-ai", "trellis-3d-cuda" 처럼 남의 유명
+ * 프로젝트 이름 뒤에 꼬리표만 붙인 재배포본. 설치 파일을 미끼로 쓰는 계정들이다.
+ * 원작자는 이 검사에 닿기 전에 공식 계정으로 먼저 통과한다.
+ */
+const GH_REPOST_RE =
+  /-(portable|x64|x86|cuda|local-ai|webui|installer|setup|windows|offline|standalone|download|free|crack|latest)$/i
+
 const lower = (s) => String(s || '').toLowerCase()
 const num = (item, key) => Number(item?.stats?.[key]) || 0
 
@@ -86,12 +94,18 @@ export function isNoise(item) {
   // Hugging Face 는 받은 사람도 좋아요도 없는 빈 껍데기가 72% 다.
   if (item.source === 'huggingface' && !num(item, 'downloads') && !num(item, 'likes')) return true
   if (item.source === 'github' && item.kind === 'repo') {
+    const stars = num(item, 'stars')
+    const forks = num(item, 'forks')
     // 별 몇 개짜리는 대부분 태그를 도배한 스팸이다.
-    if (num(item, 'stars') < 5) return true
+    if (stars < 5) return true
     // 별을 사서 붙인 것. 2026-12-04 기준 별 100개 이상 리포 56개 중 41개가
-    // 포크 0개였다 - 전부 임의의 계정명에 "...-fp8", "...-portable" 류 이름이다.
-    // 진짜 프로젝트는 별이 수백 개면 포크가 수십 개 따라붙는다.
-    if (num(item, 'stars') >= 50 && num(item, 'forks') === 0) return true
+    // 포크 0개였다. 진짜 프로젝트는 별이 수백 개면 포크가 수십 개 따라붙는다.
+    if (stars >= 50 && forks === 0) return true
+    // 포크까지 같이 사는 경우도 있지만 비율이 티가 난다. 실제 측정값으로
+    // 진짜는 2~18:1, 산 것은 36~40:1 이었다.
+    if (stars >= 100 && stars / forks > 28) return true
+    // 남의 유명 프로젝트 이름에 꼬리표만 붙여 올린 재배포본.
+    if (GH_REPOST_RE.test(item.title)) return true
   }
   return false
 }
