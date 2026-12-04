@@ -5,6 +5,7 @@ import { getTheme, setTheme, prefs, type Theme } from './lib/prefs'
 import { loadData } from './lib/data'
 import { dayKey, formatDayHeading } from './lib/format'
 import { Card } from './components/Card'
+import { ItemPopover } from './components/ItemPopover'
 import { sourceMeta } from './components/SourceGlyph'
 import type { Item, Payload } from './types'
 
@@ -36,6 +37,7 @@ export default function App() {
   const [month, setMonth] = useState<number | 'all'>('all')
   const [collapsed, setCollapsed] = useState<string[]>(() => prefs.read<string[]>('collapsedDays', []))
   const [view, setView] = useState<View>(() => prefs.read<View>('view', 'main'))
+  const [inspect, setInspect] = useState<{ item: Item; x: number; y: number } | null>(null)
 
   useEffect(() => setTheme(theme), [theme])
   useEffect(() => prefs.write('nsfwMode', nsfwMode), [nsfwMode])
@@ -369,7 +371,13 @@ export default function App() {
                       }
                     >
                       {day.items.map((item) => (
-                        <Card key={item.id} item={item} blurNsfw={blurNsfw} dense={view === 'all'} />
+                        <Card
+                          key={item.id}
+                          item={item}
+                          blurNsfw={blurNsfw}
+                          dense={view === 'all'}
+                          onInspect={(it, x, y) => setInspect({ item: it, x, y })}
+                        />
                       ))}
                     </div>
                   )}
@@ -400,6 +408,16 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      {inspect && (
+        <ItemPopover
+          key={inspect.item.id}
+          item={inspect.item}
+          x={inspect.x}
+          y={inspect.y}
+          onClose={() => setInspect(null)}
+        />
+      )}
     </div>
   )
 }

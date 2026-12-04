@@ -7,7 +7,18 @@ import { SourceGlyph, ThumbFallback, sourceMeta } from './SourceGlyph'
  * dense 는 "전체보기"용이다. 한 줄에 10장이 들어가면 카드 폭이 180px 아래로
  * 떨어져서, 같은 레이아웃에 글자만 줄이고 여백을 걷어낸다.
  */
-export function Card({ item, blurNsfw, dense = false }: { item: Item; blurNsfw: boolean; dense?: boolean }) {
+export function Card({
+  item,
+  blurNsfw,
+  dense = false,
+  onInspect,
+}: {
+  item: Item
+  blurNsfw: boolean
+  dense?: boolean
+  /** 우클릭했을 때. 브라우저 기본 메뉴 대신 설명 창을 띄운다. */
+  onInspect?: (item: Item, x: number, y: number) => void
+}) {
   const meta = sourceMeta(item.source)
   const stat = headlineStat(item.stats)
   // A thumbnail that 404s (deleted repo file, expired CDN link) falls back to the logo.
@@ -22,6 +33,11 @@ export function Card({ item, blurNsfw, dense = false }: { item: Item; blurNsfw: 
       target="_blank"
       rel="noopener noreferrer"
       title={item.description || item.title}
+      onContextMenu={(e) => {
+        if (!onInspect) return
+        e.preventDefault()
+        onInspect(item, e.clientX, e.clientY)
+      }}
       onMouseEnter={() => void videoRef.current?.play().catch(() => {})}
       onMouseLeave={() => videoRef.current?.pause()}
       className={`group flex aspect-square flex-col overflow-hidden border border-neutral-200 bg-white transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700 ${

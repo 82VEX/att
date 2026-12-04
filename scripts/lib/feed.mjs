@@ -18,7 +18,14 @@ export function parseFeed(xml) {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].map((m) => m[0])
   return blocks.map((b) => {
     const link = tag(b, 'link') || attr(b, 'link', 'href') || tag(b, 'guid')
-    const content = tag(b, 'content:encoded') || tag(b, 'content') || tag(b, 'description') || tag(b, 'summary')
+    // YouTube 는 본문을 <media:group><media:description> 안에 넣는다. 이게 없으면
+    // 영상 카드의 설명이 통째로 비어버린다.
+    const content =
+      tag(b, 'content:encoded') ||
+      tag(b, 'content') ||
+      tag(b, 'description') ||
+      tag(b, 'summary') ||
+      tag(b, 'media:description')
     return {
       title: stripHtml(tag(b, 'title')),
       link: link.trim(),
