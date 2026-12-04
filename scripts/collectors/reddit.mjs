@@ -40,20 +40,31 @@ function pickMedia(p) {
   return { thumb: thumb || null, video: video ? decodeEntities(video) : null }
 }
 
-// Reddit serves the same Atom feed from several hostnames, and it rate-limits them
-// independently. When one starts answering 403 from a datacenter IP the next one
-// often still works, so we fall through the list. util.mjs remembers a host that
+// Reddit serves the same Atom feed from several hostnames and rate-limits them
+// independently, so we fall through the list. util.mjs remembers a host that
 // failed, which makes every later attempt on it instant.
 const RSS_HOSTS = ['www.reddit.com', 'old.reddit.com']
+
+// Measured from a GitHub Actions runner on 2026-12-04: Reddit now answers the
+// anonymous feed with a 302 to /login/?reason=lor2, and the HTML and JSON paths
+// with "403 Blocked". Eight public relays (rsshub, r.jina.ai, allorigins and five
+// Redlib instances) were all dead or bot-walled too. From a home connection the
+// feed still works, which is why this path stays - it just cannot run on a
+// datacenter IP without app credentials.
+class LoginWall extends Error {}
 
 async function fetchSubFeed(sub, limit) {
   let lastErr
   for (const host of RSS_HOSTS) {
     try {
-      return await getText(`https://${host}/r/${sub}/new/.rss?limit=${limit}`, {
+      const xml = await getText(`https://${host}/r/${sub}/new/.rss?limit=${limit}`, {
         headers: { accept: 'application/atom+xml, application/xml, text/xml' },
       })
+      // The login page is HTML served with a 200, so status alone cannot catch it.
+      if (!/<(feed|rss)\b/i.test(xml)) throw new LoginWall('Reddit answered with a login page, not a feed')
+      return xml
     } catch (e) {
+      if (e instanceof LoginWall) throw e
       lastErr = e
     }
   }
@@ -99,6 +110,10 @@ async function collectViaRss(cfg) {
       }
       log(key, `r/${sub} (RSS): ${entries.length}`)
     } catch (e) {
+      if (e instanceof LoginWall) {
+        log(key, `${e.message} - anonymous access is not available from this network`)
+        break
+      }
       log(key, `r/${sub} (RSS) failed: ${e.message}`)
     }
     await sleep(1200)
