@@ -34,6 +34,26 @@ export async function collect(cfg) {
     })
   }
 
+  // 위의 검색은 전부 "최근 올라온 순"이라, 개인이 올리는 잡다한 리포가 자리를 다
+  // 차지하고 정작 큰 발표가 묻힌다. 2026-12-04 기준으로 수집된 5,749개 중 공식
+  // 계정이 낸 것은 22개뿐이었다. 그래서 큰 곳은 계정을 직접 들여다본다.
+  for (const org of cfg.watchOrgs || []) {
+    queries.push({
+      label: `org:${org}`,
+      pipeline: null,
+      url: `https://huggingface.co/api/models?author=${encodeURIComponent(org)}&sort=lastModified&direction=-1&limit=${cfg.perOrg || 10}&full=true`,
+    })
+  }
+
+  // 지금 실제로 화제인 것. 공식 계정 목록에 없는 새 이름을 여기서 줍는다.
+  if (cfg.trending !== false) {
+    queries.push({
+      label: 'trending',
+      pipeline: null,
+      url: `https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=${cfg.trendingLimit || 60}&full=true`,
+    })
+  }
+
   const items = []
   for (const q of queries) {
     let models

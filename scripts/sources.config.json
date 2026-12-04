@@ -20,7 +20,42 @@
       "automatic-speech-recognition",
       "keypoint-detection"
     ],
-    "extraSearches": ["lora", "controlnet", "upscale", "matting", "lipsync", "rembg"]
+    "extraSearches": ["lora", "controlnet", "upscale", "matting", "lipsync", "rembg"],
+    "perOrg": 10,
+    "trending": true,
+    "trendingLimit": 60,
+    "orgComment": "큰 모델을 실제로 내는 계정들. 파이프라인 검색은 '최근 올라온 순'이라 개인 리포에 묻히므로, 여기 적힌 계정은 따로 들여다본다. 이름은 huggingface.co 주소의 첫 칸이다.",
+    "watchOrgs": [
+      "Lightricks",
+      "black-forest-labs",
+      "Wan-AI",
+      "Qwen",
+      "stabilityai",
+      "tencent",
+      "Tencent-Hunyuan",
+      "ByteDance",
+      "ByteDance-Seed",
+      "genmo",
+      "rhymes-ai",
+      "THUDM",
+      "zai-org",
+      "kandinskylab",
+      "OpenMOSS-Team",
+      "MiniMaxAI",
+      "facebook",
+      "google",
+      "nvidia",
+      "microsoft",
+      "briaai",
+      "ZhengPeng7",
+      "SWivid",
+      "ostris",
+      "comfyanonymous",
+      "Comfy-Org",
+      "lllyasviel",
+      "TencentARC",
+      "VAST-AI"
+    ]
   },
 
   "github": {

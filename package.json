@@ -13,7 +13,9 @@
     "collect": "node scripts/collect.mjs",
     "pack": "node scripts/pack.mjs",
     "prepare:data": "node scripts/prepare-public.mjs",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "shortcut": "node scripts/make-shortcut.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

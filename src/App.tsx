@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CATEGORIES, CATEGORY_GROUPS, SOURCES } from '../shared/taxonomy.js'
+import { isMain, collapseDuplicates } from '../shared/notability.js'
 import { getTheme, setTheme, prefs, type Theme } from './lib/prefs'
 import { loadData } from './lib/data'
 import { dayKey, formatDayHeading } from './lib/format'
@@ -13,6 +14,7 @@ type Source = { key: string; label: string; color: string }
 const PAGE = 120 // cards rendered before "더 보기"
 
 /** all = everything, hide = safe only, only = adults only. */
+type View = 'main' | 'all'
 type NsfwMode = 'all' | 'hide' | 'only'
 const NSFW_MODES: { key: NsfwMode; label: string }[] = [
   { key: 'all', label: '전체' },
@@ -33,11 +35,13 @@ export default function App() {
   const [year, setYear] = useState<number | 'all'>('all')
   const [month, setMonth] = useState<number | 'all'>('all')
   const [collapsed, setCollapsed] = useState<string[]>(() => prefs.read<string[]>('collapsedDays', []))
+  const [view, setView] = useState<View>(() => prefs.read<View>('view', 'main'))
 
   useEffect(() => setTheme(theme), [theme])
   useEffect(() => prefs.write('nsfwMode', nsfwMode), [nsfwMode])
   useEffect(() => prefs.write('blurNsfw', blurNsfw), [blurNsfw])
   useEffect(() => prefs.write('collapsedDays', collapsed), [collapsed])
+  useEffect(() => prefs.write('view', view), [view])
 
   useEffect(() => {
     loadData()
@@ -62,11 +66,24 @@ export default function App() {
 
   const nsfwCount = useMemo(() => (payload?.items ?? []).filter((i) => i.nsfw).length, [payload])
 
+  // "메인" keeps only the big announcements and the genuinely unusual tools, and
+  // folds repeat releases of the same thing into one card. "전체보기" is the raw
+  // firehose. Nothing is ever discarded - the two views just split the room.
+  const scoped = useMemo<Item[]>(() => {
+    if (view === 'all') return afterNsfw
+    return collapseDuplicates(afterNsfw.filter(isMain))
+  }, [afterNsfw, view])
+
+  const mainCount = useMemo(
+    () => (view === 'main' ? scoped.length : collapseDuplicates(afterNsfw.filter(isMain)).length),
+    [scoped, afterNsfw, view]
+  )
+
   // Year/month options come from the pre-date-filter set, so picking a year never
   // makes the other years disappear from the bar.
   const periods = useMemo(() => {
     const byYear = new Map<number, Map<number, number>>()
-    for (const item of afterNsfw) {
+    for (const item of scoped) {
       const d = new Date(item.publishedAt)
       const y = d.getFullYear()
       const m = d.getMonth() + 1
@@ -76,7 +93,7 @@ export default function App() {
     }
     const years = [...byYear.keys()].sort((a, b) => b - a)
     return { years, byYear }
-  }, [afterNsfw])
+  }, [scoped])
 
   const monthsOfYear = useMemo(() => {
     if (year === 'all') return []
@@ -85,13 +102,13 @@ export default function App() {
   }, [periods, year])
 
   const visible = useMemo(() => {
-    if (year === 'all') return afterNsfw
-    return afterNsfw.filter((item) => {
+    if (year === 'all') return scoped
+    return scoped.filter((item) => {
       const d = new Date(item.publishedAt)
       if (d.getFullYear() !== year) return false
       return month === 'all' || d.getMonth() + 1 === month
     })
-  }, [afterNsfw, year, month])
+  }, [scoped, year, month])
 
   // Only show source chips for sources that actually produced something.
   const presentSources = useMemo(() => {
@@ -120,7 +137,7 @@ export default function App() {
     })
   }, [visible, activeCats, activeSources, query])
 
-  useEffect(() => setLimit(PAGE), [activeCats, activeSources, query, nsfwMode, year, month])
+  useEffect(() => setLimit(PAGE), [activeCats, activeSources, query, nsfwMode, year, month, view])
 
   const dayKeys = useMemo(() => [...new Set(filtered.map((i) => dayKey(i.publishedAt)))], [filtered])
   const allCollapsed = dayKeys.length > 0 && dayKeys.every((k) => collapsed.includes(k))
@@ -147,6 +164,15 @@ export default function App() {
               AI TREND TRACKER
             </div>
           </div>
+        </div>
+
+        <div className="ml-3 flex shrink-0 items-center rounded-lg bg-neutral-100 p-0.5 dark:bg-neutral-900">
+          <ViewTab active={view === 'main'} onClick={() => setView('main')} count={mainCount}>
+            메인
+          </ViewTab>
+          <ViewTab active={view === 'all'} onClick={() => setView('all')} count={afterNsfw.length}>
+            전체보기
+          </ViewTab>
         </div>
 
         <div className="relative ml-2 hidden max-w-sm flex-1 md:block">
@@ -335,9 +361,15 @@ export default function App() {
                     </span>
                   </button>
                   {!isCollapsed && (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                    <div
+                      className={
+                        view === 'all'
+                          ? 'grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 2xl:grid-cols-10'
+                          : 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+                      }
+                    >
                       {day.items.map((item) => (
-                        <Card key={item.id} item={item} blurNsfw={blurNsfw} />
+                        <Card key={item.id} item={item} blurNsfw={blurNsfw} dense={view === 'all'} />
                       ))}
                     </div>
                   )}
@@ -369,6 +401,34 @@ export default function App() {
         </main>
       </div>
     </div>
+  )
+}
+
+function ViewTab({
+  active,
+  onClick,
+  count,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  count: number
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
+        active
+          ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-100'
+          : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+      }`}
+    >
+      {children}
+      <span className={active ? 'text-[10px] text-amber-600 dark:text-amber-500' : 'text-[10px] text-neutral-400'}>
+        {count.toLocaleString()}
+      </span>
+    </button>
   )
 }
 

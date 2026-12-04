@@ -3,7 +3,11 @@ import type { Item } from '../types'
 import { compact, headlineStat, shortDate } from '../lib/format'
 import { SourceGlyph, ThumbFallback, sourceMeta } from './SourceGlyph'
 
-export function Card({ item, blurNsfw }: { item: Item; blurNsfw: boolean }) {
+/**
+ * dense 는 "전체보기"용이다. 한 줄에 10장이 들어가면 카드 폭이 180px 아래로
+ * 떨어져서, 같은 레이아웃에 글자만 줄이고 여백을 걷어낸다.
+ */
+export function Card({ item, blurNsfw, dense = false }: { item: Item; blurNsfw: boolean; dense?: boolean }) {
   const meta = sourceMeta(item.source)
   const stat = headlineStat(item.stats)
   // A thumbnail that 404s (deleted repo file, expired CDN link) falls back to the logo.
@@ -20,7 +24,9 @@ export function Card({ item, blurNsfw }: { item: Item; blurNsfw: boolean }) {
       title={item.description || item.title}
       onMouseEnter={() => void videoRef.current?.play().catch(() => {})}
       onMouseLeave={() => videoRef.current?.pause()}
-      className="group flex aspect-square flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+      className={`group flex aspect-square flex-col overflow-hidden border border-neutral-200 bg-white transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700 ${
+        dense ? 'rounded-md' : 'rounded-xl'
+      }`}
     >
       {/* ── top half: thumbnail ─────────────────────────────── */}
       <div className="relative h-1/2 w-full shrink-0 overflow-hidden bg-neutral-100 dark:bg-neutral-950">
@@ -64,22 +70,30 @@ export function Card({ item, blurNsfw }: { item: Item; blurNsfw: boolean }) {
       </div>
 
       {/* ── bottom half: text ───────────────────────────────── */}
-      <div className="flex min-h-0 flex-1 flex-col px-2.5 py-2">
-        <h3 className="line-clamp-2 text-[13px] leading-snug font-semibold break-words text-neutral-900 dark:text-neutral-100">
+      <div className={`flex min-h-0 flex-1 flex-col ${dense ? 'px-1.5 py-1' : 'px-2.5 py-2'}`}>
+        <h3
+          className={`line-clamp-2 leading-snug font-semibold break-words text-neutral-900 dark:text-neutral-100 ${
+            dense ? 'text-[10px]' : 'text-[13px]'
+          }`}
+        >
           {item.title}
         </h3>
 
-        {(item.baseModel || item.subtitle) && (
+        {(item.baseModel || item.subtitle) && !dense && (
           <p className="mt-1 line-clamp-1 text-[11px] text-neutral-500 dark:text-neutral-400">
             {item.baseModel || item.subtitle}
           </p>
         )}
 
-        <div className="mt-auto flex items-center gap-1.5 pt-1.5 text-[10px] text-neutral-500 dark:text-neutral-400">
+        <div
+          className={`mt-auto flex items-center text-neutral-500 dark:text-neutral-400 ${
+            dense ? 'gap-1 pt-0.5 text-[9px]' : 'gap-1.5 pt-1.5 text-[10px]'
+          }`}
+        >
           <span className="flex items-center gap-1 font-medium" style={{ color: meta.color }}>
-            <SourceGlyph source={item.source} className="h-3 w-3" />
+            <SourceGlyph source={item.source} className={dense ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
           </span>
-          <span className="truncate">{item.author ?? meta.label}</span>
+          {!dense && <span className="truncate">{item.author ?? meta.label}</span>}
           <span className="ml-auto shrink-0 tabular-nums">{shortDate(item.publishedAt)}</span>
           {stat && (
             <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
