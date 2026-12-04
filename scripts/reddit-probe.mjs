@@ -1,7 +1,8 @@
 /**
- * Reddit 진단용 2차. 1차에서 old.reddit.com 만 200 을 주지만 본문이 RSS 가 아닌
- * HTML 이었다. 리다이렉트인지, 진짜 글 목록인지, 차단 페이지인지 가린다.
- * 폐쇄망 PC 에서는 reddit.com 이 막혀 있어 여기서는 시험할 수 없다.
+ * Reddit 진단용 3차. 2차에서 reddit.com 의 비로그인 RSS 가 데이터센터 IP 에서
+ * 로그인 페이지로 돌려보내진다는 것이 확인됐다. 키 없이 쓸 수 있는 중계
+ * 서비스(RSS 브리지, Redlib 계열 프론트엔드)가 남아 있는지 확인한다.
+ * 폐쇄망 PC 에서는 전부 막혀 있어 여기서는 시험할 수 없다.
  *
  *   (GitHub Actions 의 "Reddit probe" 워크플로에서 실행)
  */
@@ -9,45 +10,40 @@ const SUB = 'comfyui'
 const UA = 'ATT/0.1 (AI Trend Tracker; personal dashboard)'
 
 const TARGETS = [
-  `https://old.reddit.com/r/${SUB}/.rss`,
-  `https://old.reddit.com/r/${SUB}/new/.rss?limit=10`,
-  `https://old.reddit.com/r/${SUB}/new/`,
-  `https://old.reddit.com/r/${SUB}/new/.json?limit=10`,
+  ['rsshub', `https://rsshub.app/reddit/subreddit/${SUB}`],
+  ['jina', `https://r.jina.ai/https://www.reddit.com/r/${SUB}/new/.rss`],
+  ['allorigins', `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.reddit.com/r/${SUB}/new/.rss`)}`],
+  ['redlib-catsarch', `https://redlib.catsarch.com/r/${SUB}/new.rss`],
+  ['safereddit', `https://safereddit.com/r/${SUB}/new.rss`],
+  ['redlib-perennial', `https://redlib.perennialte.ch/r/${SUB}/new.rss`],
+  ['redlib-privacydev', `https://libreddit.privacydev.net/r/${SUB}/new.rss`],
+  ['redlib-freedit', `https://redlib.freedit.eu/r/${SUB}/new.rss`],
 ]
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-for (const url of TARGETS) {
-  console.log(`\n----- ${url}`)
+for (const [name, url] of TARGETS) {
+  let line = `${name.padEnd(20)}`
   try {
-    // redirect:manual first, so a hop shows up instead of being hidden.
-    const head = await fetch(url, {
-      headers: { 'user-agent': UA, accept: '*/*' },
-      redirect: 'manual',
-      signal: AbortSignal.timeout(20000),
-    })
-    console.log(`  manual   : ${head.status} -> ${head.headers.get('location') || '(no redirect)'}`)
-
     const res = await fetch(url, {
       headers: { 'user-agent': UA, accept: '*/*' },
       redirect: 'follow',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(25000),
     })
     const body = await res.text()
-    console.log(`  final    : ${res.status} ${res.headers.get('content-type')}`)
-    console.log(`  finalUrl : ${res.url}`)
-    console.log(`  title    : ${(body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').trim().slice(0, 90)}`)
-    console.log(`  bytes    : ${body.length}`)
-    console.log(`  <entry>  : ${(body.match(/<entry\b/g) || []).length}`)
-    console.log(`  t3_ hits : ${(body.match(/t3_[a-z0-9]+/g) || []).length}`)
-    console.log(`  fullname : ${(body.match(/data-fullname="t3_[a-z0-9]+"/g) || []).length}`)
-    console.log(`  /comments: ${(body.match(/\/comments\/[a-z0-9]+\//g) || []).length}`)
-    const first = body.match(/data-fullname="t3_([a-z0-9]+)"[\s\S]{0,2000}?data-permalink="([^"]+)"/)
-    if (first) console.log(`  sample   : t3_${first[1]}  ${first[2]}`)
-    const t = body.match(/<a[^>]*class="[^"]*title[^"]*"[^>]*>([^<]{5,80})</)
-    if (t) console.log(`  sampleTtl: ${t[1]}`)
+    const entries = (body.match(/<entry\b/g) || []).length
+    const rssItems = (body.match(/<item\b/g) || []).length
+    line += ` ${res.status} ${String(res.headers.get('content-type') || '').split(';')[0].padEnd(22)}`
+    line += ` entry=${String(entries).padEnd(3)} item=${String(rssItems).padEnd(3)} bytes=${String(body.length).padEnd(8)}`
+    const title = (body.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i)?.[1] || '').trim()
+    line += ` title="${title.slice(0, 50)}"`
+    if (entries + rssItems > 0) {
+      const link = body.match(/reddit\.com\/r\/[^\s"'<]+\/comments\/[a-z0-9]+/i)?.[0]
+      line += ` link=${link || '(no reddit permalink!)'}`
+    }
   } catch (e) {
-    console.log(`  ERR ${e.cause?.code || e.name} ${e.message}`)
+    line += ` ERR ${e.cause?.code || e.name}`
   }
-  await sleep(3000)
+  console.log(line)
+  await sleep(2000)
 }
