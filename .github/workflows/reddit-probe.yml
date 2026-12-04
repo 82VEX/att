@@ -1,0 +1,17 @@
+name: Reddit probe
+
+# Throwaway diagnostic: finds out which Reddit URL form and User-Agent actually
+# work from a datacenter IP. Run by hand from the Actions tab. Safe to delete
+# once the reddit collector is settled.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/reddit-probe.mjs
